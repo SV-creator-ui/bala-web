@@ -138,6 +138,47 @@ export function trackStickyBarClick(button: StickyBarButton): void {
   }
 }
 
+export type BookingFunnelStep =
+  | "view" // rezervacijos forma atidaryta
+  | "time_selected" // pasirinkta data ir laikas
+  | "contact" // pasiektas kontaktų žingsnis
+  | "payment" // kontaktai užpildyti, pasiektas apmokėjimo žingsnis
+  | "payment_redirect"; // rezervacija sukurta, klientas siunčiamas į Paysera
+
+const BOOKING_STEP_META_EVENT: Record<Exclude<BookingFunnelStep, "payment_redirect">, string> = {
+  view: "ViewContent",
+  time_selected: "AddToCart",
+  contact: "InitiateCheckout",
+  payment: "AddPaymentInfo",
+};
+
+/**
+ * Rezervacijos žingsnis — kad Meta Ads Manager'yje matytųsi, kur žmonės nustoja.
+ * Standartiniai Meta įvykiai rodomi ataskaitose be papildomų nustatymų, o
+ * `payment_redirect` standartinio atitikmens neturi — siunčiamas kaip custom.
+ * Be sutikimo fbq neužkrautas → grąžina false; kviečiantysis kartoja po
+ * ANALYTICS_READY_EVENT.
+ */
+export function trackBookingStep(
+  step: BookingFunnelStep,
+  bookingType: string,
+  value?: number,
+): boolean {
+  if (typeof window === "undefined" || typeof window.fbq !== "function") return false;
+  const params = {
+    content_name: bookingType,
+    content_category: "booking",
+    ...(value ? { value, currency: "EUR" } : {}),
+  };
+  if (step === "payment_redirect") {
+    window.fbq("trackCustom", "BookingPaymentStart", params);
+  } else {
+    window.fbq("track", BOOKING_STEP_META_EVENT[step], params);
+  }
+  window.gtag?.("event", "booking_step", { step, booking_type: bookingType });
+  return true;
+}
+
 /**
  * Siunčia Meta Pixel Purchase konversiją.
  * `eventID` (transactionId) leidžia dedupe'ui su Conversions API (server-side).

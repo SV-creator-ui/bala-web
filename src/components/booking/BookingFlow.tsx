@@ -24,6 +24,7 @@ import { validName, validPhone, validEmail } from "@/lib/booking/validation";
 import { validCelebrantAge, ALL_INVITATION_LANGS } from "@/lib/booking/invitation";
 import { BUSINESS } from "@/lib/bala-data";
 import { getAttributionForSubmit } from "@/lib/attribution";
+import { ANALYTICS_READY_EVENT, trackBookingStep, type BookingFunnelStep } from "@/lib/analytics";
 
 type SlotStatus = { time: string; available: boolean };
 
@@ -263,6 +264,29 @@ export default function BookingFlow({ initialType, initialPkgId }: {
   const onlineDue = Math.min(deposit, effectiveTotal);
   const onSite = effectiveTotal - onlineDue;
 
+  // Žingsnių sekimas Meta: kiekvienas žingsnis siunčiamas vieną kartą, todėl
+  // grįžimas „Atgal" skaičių nepadidina. Pikselis kraunasi po sutikimo, kartais
+  // vėliau nei šis efektas, todėl kartojam po ANALYTICS_READY_EVENT.
+  const sentStepsRef = useRef(new Set<BookingFunnelStep>());
+  const funnelStep: BookingFunnelStep | null =
+    phase === "players" || phase === "extras" ? "time_selected"
+    : phase === "contact" ? "contact"
+    : phase === "payment" ? "payment"
+    : null;
+  useEffect(() => {
+    const attempt = () => {
+      for (const s of funnelStep ? (["view", funnelStep] as const) : (["view"] as const)) {
+        if (sentStepsRef.current.has(s)) continue;
+        if (trackBookingStep(s, type ?? "unknown", s === "view" ? undefined : total)) {
+          sentStepsRef.current.add(s);
+        }
+      }
+    };
+    attempt();
+    window.addEventListener(ANALYTICS_READY_EVENT, attempt);
+    return () => window.removeEventListener(ANALYTICS_READY_EVENT, attempt);
+  }, [funnelStep, type, total]);
+
   // FIX #1 — Auto-clear promo state kai keičiasi kaina ar promo eligibility inputai.
   // Frontend'e cache'inta discount reikšmė iš /api/promo/validate tampa stale, kai
   // total/type/voucherCode/email pasikeičia po pritaikymo — serveris re-validuos
@@ -414,6 +438,7 @@ export default function BookingFlow({ initialType, initialPkgId }: {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Nepavyko sukurti rezervacijos");
+      if (type) trackBookingStep("payment_redirect", type, total);
       window.location.href = data.paymentUrl; // į Montonio apmokėjimą
     } catch (e) {
       setError(e instanceof Error ? e.message : "Įvyko klaida");
