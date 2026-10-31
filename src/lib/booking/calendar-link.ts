@@ -15,6 +15,8 @@ export function googleCalendarRenderUrl(b: BookingRow): string {
     ? `BALA VR gimtadienis${pkg ? " " + pkg.name : ""}`
     : b.type === "game"
     ? "BALA VR veiksmo žaidimai"
+    : b.type === "school"
+    ? "BALA VR klasės šventė"
     : "BALA VR pabėgimo kambarys";
 
   // Klientui rodome tik pačios šventės/apsilankymo langą (be tvarkymosi buferio —

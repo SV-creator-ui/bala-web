@@ -12,6 +12,7 @@
  */
 import { BOOKING, toMin, toHHMM, type BookingType } from "./config";
 import { getPartyPackage, partyDurationMin } from "./packages";
+import { getSchoolPackage } from "./school";
 
 export type Interval = { startMin: number; endMin: number };
 
@@ -43,6 +44,14 @@ export function bookingWindow(
     if (openMin != null && startMin < openMin) startMin = openMin;
     return { startMin, endMin: start + dur };
   }
+  if (type === "school") {
+    // Mokyklos šventė: 1 val. laisva PRIEŠ ir PO (nepriklausomai nuo kaimyno),
+    // todėl abu buferiai įeina į verslo kalendoriaus langą. Priešbuferis
+    // „prigludinamas" prie dienos pradžios (pirma šventė gali būti iškart).
+    let startMin = start - BOOKING.schoolBufferMin;
+    if (openMin != null && startMin < openMin) startMin = openMin;
+    return { startMin, endMin: activityEndMin(type, time, packageId) + BOOKING.schoolBufferMin };
+  }
   // Įprastas kambario apsilankymas
   return { startMin: start, endMin: start + BOOKING.roomDurationMin };
 }
@@ -64,6 +73,9 @@ export function activityEndMin(
     const pkg = getPartyPackage(packageId || "");
     const dur = pkg ? partyDurationMin(pkg, addons) : 0;
     return start + dur;
+  }
+  if (type === "school") {
+    return start + (getSchoolPackage(packageId || "")?.durationMin ?? 0);
   }
   return start + BOOKING.roomDurationMin;
 }
@@ -87,10 +99,12 @@ export function activeInterval(
  * Priklauso nuo to, KAS eina po ko:
  *   • → gimtadienis (party):                     30 min (pasiruošimas šventei);
  *   • gimtadienis → kambarys / žaidimai:         15 min (VR kambario susitvarkymas);
- *   • kambarys/žaidimai → kambarys/žaidimai:      0    (gali eiti iš karto).
+ *   • kambarys/žaidimai → kambarys/žaidimai:      0    (gali eiti iš karto);
+ *   • prieš ir po mokyklos šventės (school):      60 min (su bet kuo).
  * Reikšmė = max(pasiruošimas kitam, susitvarkymas po ankstesnio).
  */
 export function requiredGapMin(prevType: BookingType, nextType: BookingType): number {
+  if (prevType === "school" || nextType === "school") return BOOKING.schoolBufferMin; // 60
   if (nextType === "party") return BOOKING.partyBufferBeforeMin; // 30 — prieš bet kokią šventę
   return prevType === "party" ? BOOKING.partyToNormalGapMin : 0; // 15 po šventės, kitaip 0
 }

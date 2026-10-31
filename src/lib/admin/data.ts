@@ -5,7 +5,7 @@
  */
 import { getSupabaseAdmin, type BookingRow } from "@/lib/supabase/server";
 import { activeInterval, bookingWindowHHMM, conflictsWithGap, type TypedInterval } from "@/lib/booking/window";
-import { dayHours, type BookingType } from "@/lib/booking/config";
+import { dayHours, typeOpenMin, type BookingType } from "@/lib/booking/config";
 import { syncBookingCalendar } from "@/lib/booking/calendar-sync";
 import { notifyBookingPaid } from "@/lib/booking/notify";
 import { settleBookingVoucher } from "@/lib/voucher/redeem";
@@ -20,7 +20,7 @@ export class BookingConflictError extends Error {
 }
 
 function toBookingType(t: string | null | undefined): BookingType {
-  return t === "party" ? "party" : t === "game" ? "game" : "room";
+  return t === "party" ? "party" : t === "game" ? "game" : t === "school" ? "school" : "room";
 }
 
 function toTypedInterval(b: Pick<BookingRow, "type" | "time" | "package_id" | "addons">): TypedInterval {
@@ -212,9 +212,9 @@ export async function getBooking(id: string): Promise<BookingRow | null> {
  */
 export async function rescheduleBooking(id: string, date: string, time: string): Promise<void> {
   const existing = await getBooking(id);
-  const type = existing?.type === "party" ? "party" : "room";
+  const type = toBookingType(existing?.type);
   const addons = Array.isArray(existing?.addons) ? existing!.addons : [];
-  const w = bookingWindowHHMM(type, time, existing?.package_id ?? null, addons, dayHours(date).openMin);
+  const w = bookingWindowHHMM(type, time, existing?.package_id ?? null, addons, typeOpenMin(date, type));
 
   if (!dbConfigured()) {
     demoBookings = demoBookings.map((b) =>

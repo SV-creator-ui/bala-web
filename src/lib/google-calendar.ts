@@ -96,6 +96,8 @@ function eventBody(b: BookingRow) {
     ? `🎂 Gimtadienis${celebrantLabel} — ${b.customer_name}${pkg ? ` · ${pkg.name}` : ""}${guestsSuffix}`
     : isGame
     ? `🎮 VR veiksmo žaidimai — ${b.customer_name} (${b.players} asm.)`
+    : b.type === "school"
+    ? `🎄 Klasės šventė ${b.package_id === "school_25h" ? "2,5" : "2"} val. — ${b.customer_name} (${b.players} mok.)`
     : `🥽 VR kambarys — ${b.customer_name} (${b.players} asm.)`;
 
   // Jei salės paruošimo laikas skiriasi nuo seanso pradžios — parodom tai
@@ -309,6 +311,22 @@ function toVilniusDateAndMin(iso: string): { date: string; min: number } | null 
 }
 
 /**
+ * Asmeninių įrašų spalva verslo kalendoriuje: „Vynuogė" (Grape, colorId 3).
+ * Tokie įrašai (kirpimas, gydytojas ir pan.) rezervacijų laiko NEUŽIMA.
+ */
+export const PERSONAL_EVENT_COLOR_ID = "3";
+
+/**
+ * Ar kalendoriaus įrašas asmeninis ir neturi blokuoti rezervacijų?
+ * Asmeninis = pažymėtas violetine „Vynuogė" spalva ARBA rodomas kaip „Laisvas"
+ * (transparency: transparent). Kiti rankiniai įrašai (telefonu priimti
+ * užsakymai, seni Moizmo įrašai) ir toliau užima laiką.
+ */
+export function isPersonalCalendarEvent(item: { colorId?: string; transparency?: string }): boolean {
+  return item.colorId === PERSONAL_EVENT_COLOR_ID || item.transparency === "transparent";
+}
+
+/**
  * Grąžina užimtus intervalus konkrečiai datai iš Google Calendar.
  * `excludeEventIds` — savų (jau `bookings` lentelėje esančių) įvykių ID'ai,
  * kad išvengtume dvigubo skaičiavimo.
@@ -358,6 +376,8 @@ export async function fetchCalendarBusyForDate(
         id?: string;
         summary?: string;
         status?: string;
+        colorId?: string;
+        transparency?: string;
         start?: { dateTime?: string; date?: string };
         end?: { dateTime?: string; date?: string };
       }>;
@@ -367,6 +387,7 @@ export async function fetchCalendarBusyForDate(
     for (const item of data.items ?? []) {
       if (!item.id || item.status === "cancelled") continue;
       if (excludeEventIds.has(item.id)) continue; // mūsų pačių — praleidžiam
+      if (isPersonalCalendarEvent(item)) continue; // asmeninis įrašas — laiko neužima
       const startIso = item.start?.dateTime;
       const endIso = item.end?.dateTime;
       if (!startIso || !endIso) continue; // visos-dienos įvykis — ignoruojam

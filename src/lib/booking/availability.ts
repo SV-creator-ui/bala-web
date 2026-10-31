@@ -7,7 +7,7 @@
  */
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import {
-  BOOKING, generateSlotsForDate, dayHours, toMin,
+  BOOKING, generateSlotsForDate, dayHours, typeOpenMin, toMin,
   EARLY_OPEN_MIN, PARTY_BLOCKED_STARTS_EARLY, venueNow, type BookingType,
 } from "./config";
 import {
@@ -40,12 +40,12 @@ function existingActive(b: {
 }): TypedInterval {
   const addons = Array.isArray(b.addons) ? (b.addons as unknown[]).map(String) : [];
   const type: BookingType =
-    b.type === "party" ? "party" : b.type === "game" ? "game" : "room";
+    b.type === "party" ? "party" : b.type === "game" ? "game" : b.type === "school" ? "school" : "room";
   return { ...activeInterval(type, b.time, b.package_id ?? null, addons), type };
 }
 
 export async function getAvailability(date: string, query: AvailabilityQuery): Promise<SlotStatus[]> {
-  const slots = generateSlotsForDate(date);
+  const slots = generateSlotsForDate(date, query.type);
 
   // Kalėdų dienomis (gruodžio 24–26) patalpa uždaryta — jokių laisvų laikų.
   if (isClosedHoliday(date)) {
@@ -54,6 +54,8 @@ export async function getAvailability(date: string, query: AvailabilityQuery): P
 
   const supabase = getSupabaseAdmin();
   const { openMin, closeEndMin } = dayHours(date);
+  // Ankstyviausia leistina pradžia šiam tipui (mokyklos šventei — nuo 9:00).
+  const startFloorMin = typeOpenMin(date, query.type);
 
   // Išankstinio laiko riba: šiandienai neberodome jau prasidėjusių ar per arti
   // esančių laikų (mažiau nei „dabar + bookingLeadMin"). Kitoms dienoms — 0.
@@ -129,7 +131,7 @@ export async function getAvailability(date: string, query: AvailabilityQuery): P
     //    veikla turi baigtis iki uždarymo. Susitvarkymo laikas (po-buferis) gali
     //    tęstis po uždarymo — todėl į patikrą jo neįtraukiame. Taip I–IV
     //    (uždaro 20:30) galima pradėti 2,5 val. paketą 18:00.
-    if (cand.startMin < openMin || cand.endMin > closeEndMin) return { time, available: false };
+    if (cand.startMin < startFloorMin || cand.endMin > closeEndMin) return { time, available: false };
 
     // 2) Ar neužkliudo užblokuotų laikų? (užblokuotas = grynas 30 min. langas)
     if (blackoutIntervals.some((bo) => overlaps(cand, bo))) return { time, available: false };

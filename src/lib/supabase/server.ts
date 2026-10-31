@@ -27,7 +27,7 @@ export function getSupabaseAdmin(): SupabaseClient {
 export type BookingRow = {
   id: string;
   created_at: string;
-  type: "room" | "party" | "game";
+  type: "room" | "party" | "game" | "school";
   package_id: string | null;
   date: string; // YYYY-MM-DD
   time: string; // "14:30" — klientui rodoma pradžia

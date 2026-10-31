@@ -31,8 +31,8 @@ export function validEmail(raw: string): boolean {
 }
 
 /** Rezervacijos tipas */
-export function validBookingType(v: string): v is "room" | "party" | "game" {
-  return v === "room" || v === "party" || v === "game";
+export function validBookingType(v: string): v is "room" | "party" | "game" | "school" {
+  return v === "room" || v === "party" || v === "game" || v === "school";
 }
 
 /** Data formatu YYYY-MM-DD, ne praeityje (pagal įstaigos laiką) */

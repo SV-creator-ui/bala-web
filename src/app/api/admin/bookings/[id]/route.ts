@@ -118,7 +118,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (body.date || body.time) {
     const date = String(body.date || "");
     const time = String(body.time || "");
-    if (!validFutureDate(date) || !generateSlotsForDate(date).includes(time)) {
+    if (!validFutureDate(date)) {
       return NextResponse.json({ error: "Netinkama data arba laikas" }, { status: 400 });
     }
     try {
@@ -126,7 +126,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (!existing) {
         return NextResponse.json({ error: "Rezervacija nerasta" }, { status: 404 });
       }
-      const type = existing.type === "party" ? "party" : "room";
+      const type = existing.type === "party" || existing.type === "school" || existing.type === "game" ? existing.type : "room";
+      if (!generateSlotsForDate(date, type).includes(time)) {
+        return NextResponse.json({ error: "Netinkama data arba laikas" }, { status: 400 });
+      }
       const addons = Array.isArray(existing.addons) ? existing.addons : [];
       const slots = await getAvailability(date, {
         type,

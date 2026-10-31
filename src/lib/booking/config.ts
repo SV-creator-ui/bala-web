@@ -35,6 +35,15 @@ export const BOOKING = {
   depositEur: 30,
   /** Gimtadienio/šventės paketo avansas eurais */
   depositPartyEur: 50,
+  /** Mokyklos (klasės) šventės avansas eurais */
+  depositSchoolEur: 50,
+
+  /** Mokyklos šventė: būtinas laisvas tarpas grafike PRIEŠ ir PO jos, minutėmis
+   *  (nepriklausomai nuo to, koks užsakymas gretimas). */
+  schoolBufferMin: 60,
+  /** Mokyklos šventė gali prasidėti nuo šio laiko visomis dienomis (min. nuo 00:00),
+   *  net jei įprastai atidaroma vėliau. */
+  schoolOpenMin: 9 * 60,
 
   /** Kiek grupių gali žaisti tuo pačiu metu (1 = vienas seansas vienu metu) */
   slotCapacity: 1,
@@ -71,11 +80,13 @@ export function venueNow(now: Date = new Date()): { date: string; min: number } 
   };
 }
 
-/** Rezervacijos tipas: pabėgimo kambarys / šventės paketas / komandiniai žaidimai */
-export type BookingType = "room" | "party" | "game";
+/** Rezervacijos tipas: pabėgimo kambarys / šventės paketas / komandiniai žaidimai /
+ *  mokyklos (klasės) šventė */
+export type BookingType = "room" | "party" | "game" | "school";
 
 /** Avansas pagal rezervacijos tipą (game ir room — vienodas) */
 export function depositFor(type: BookingType): number {
+  if (type === "school") return BOOKING.depositSchoolEur;
   return type === "party" ? BOOKING.depositPartyEur : BOOKING.depositEur;
 }
 
@@ -126,9 +137,16 @@ export function slotRangeForDate(dateStr: string): { openMin: number; closeEndMi
   return { openMin, closeEndMin, lastStartMin: closeEndMin - BOOKING.roomDurationMin };
 }
 
-/** Konkrečios dienos galimi PRADŽIOS laikai. */
-export function generateSlotsForDate(dateStr: string): string[] {
-  const { openMin, lastStartMin } = slotRangeForDate(dateStr);
+/** Ankstyviausia pradžia pagal tipą: mokyklos šventė — nuo schoolOpenMin, kiti — atidarymas. */
+export function typeOpenMin(dateStr: string, type?: BookingType): number {
+  const { openMin } = dayHours(dateStr);
+  return type === "school" ? Math.min(openMin, BOOKING.schoolOpenMin) : openMin;
+}
+
+/** Konkrečios dienos galimi PRADŽIOS laikai (mokyklos šventei — nuo 9:00). */
+export function generateSlotsForDate(dateStr: string, type?: BookingType): string[] {
+  const { lastStartMin } = slotRangeForDate(dateStr);
+  const openMin = typeOpenMin(dateStr, type);
   const slots: string[] = [];
   for (let m = openMin; m <= lastStartMin; m += BOOKING.slotStepMin) slots.push(toHHMM(m));
   return slots;
@@ -140,7 +158,7 @@ export function generateSlotsForDate(dateStr: string): string[] {
  */
 export function generateSlots(): string[] {
   const slots: string[] = [];
-  for (let m = 10 * 60; m <= 21 * 60; m += BOOKING.slotStepMin) slots.push(toHHMM(m));
+  for (let m = BOOKING.schoolOpenMin; m <= 21 * 60; m += BOOKING.slotStepMin) slots.push(toHHMM(m));
   return slots;
 }
 

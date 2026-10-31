@@ -270,6 +270,7 @@ export async function sendDueReminders(opts: { dryRun?: boolean } = {}): Promise
   // Filtruojam ir jau siųstus, ir tuos, kurių tipo šablonas išjungtas.
   const pending = rows.filter((b) => {
     if (alreadySent.has(b.id)) return false;
+    if (b.type === "school") return false; // klasės šventėms priminimo šablono nėra
     const tmpl = templates[bookingType(b)];
     return tmpl.enabled;
   });

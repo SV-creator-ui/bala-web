@@ -11,6 +11,7 @@
 import nodemailer from "nodemailer";
 import type { BookingRow } from "@/lib/supabase/server";
 import { getPartyPackage, guestsKnown } from "@/lib/booking/packages";
+import { getSchoolPackage } from "@/lib/booking/school";
 import { formatEur } from "@/lib/booking/pricing";
 import { generateInvitationPdfs } from "@/lib/booking/invitation-pdf";
 
@@ -72,6 +73,10 @@ function serviceName(b: BookingRow): string {
     return pkg ? `${pkg.name} šventė` : "Gimtadienio šventė";
   }
   if (b.type === "game") return "VR veiksmo žaidimai";
+  if (b.type === "school") {
+    const sp = getSchoolPackage(b.package_id ?? "");
+    return sp ? `Klasės ${sp.name.toLowerCase()}` : "Klasės šventė";
+  }
   return "VR pabėgimo kambarys";
 }
 

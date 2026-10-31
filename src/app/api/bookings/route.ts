@@ -11,7 +11,8 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { isSlotAvailable } from "@/lib/booking/availability";
 import { isBookingOverlap, isDiscountClaimConflict } from "@/lib/booking/conflict";
 import { grandTotal, gamesPrice } from "@/lib/booking/pricing";
-import { BOOKING, ADDONS, generateSlotsForDate, dayHours, depositFor, type BookingType } from "@/lib/booking/config";
+import { BOOKING, ADDONS, generateSlotsForDate, typeOpenMin, depositFor, type BookingType } from "@/lib/booking/config";
+import { getSchoolPackage, schoolTotal, SCHOOL_MIN_PLAYERS, SCHOOL_MAX_PLAYERS } from "@/lib/booking/school";
 import { bookingWindowHHMM } from "@/lib/booking/window";
 import {
   getPartyPackage,
@@ -88,7 +89,7 @@ export async function POST(req: Request) {
   // --- Bendra validacija ---
   const errors: string[] = [];
   if (!validFutureDate(date)) errors.push("data");
-  else if (!generateSlotsForDate(date).includes(time)) errors.push("laikas");
+  else if (!generateSlotsForDate(date, type).includes(time)) errors.push("laikas");
   if (!validName(name)) errors.push("vardas");
   if (!validPhone(phone)) errors.push("telefonas");
   if (!validEmail(email)) errors.push("el. paštas");
@@ -140,6 +141,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Netinkami laukai: " + errors.join(", ") }, { status: 400 });
     }
     total = partyTotal(pkg!, date, addons);
+  } else if (type === "school") {
+    // Mokyklos (klasės) šventė — 2 arba 2,5 val., kaina pagal mokinių skaičių
+    // su minimalia suma. Priedų, kuponų ir promo kodų nėra.
+    const schoolPkg = getSchoolPackage(packageId || "");
+    if (!schoolPkg) errors.push("trukmė");
+    addons = [];
+    if (!Number.isInteger(players) || players < SCHOOL_MIN_PLAYERS || players > SCHOOL_MAX_PLAYERS) {
+      errors.push("mokinių skaičius");
+    }
+    if (errors.length) {
+      return NextResponse.json({ error: "Netinkami laukai: " + errors.join(", ") }, { status: 400 });
+    }
+    total = schoolTotal(schoolPkg!, players);
   } else if (type === "game") {
     // Komandiniai VR žaidimai — be priedų, sava kainodara.
     // Internetu rezervuojama 2–maxPlayers (10) — visa fizinė talpa, komanda gali
@@ -170,11 +184,11 @@ export async function POST(req: Request) {
   // Nuolaida taikoma VISAI sumai prieš avanso skaičiavimą.
   // Griežta validacija: kodas turi būti išduotas šiam email, tinkamas šio tipo paslaugai,
   // galiojantis, nepanaudotas, o lojalumo kodui — kad būtų ≥3-ias vizitas.
-  const promoCodeRaw = body.promoCode ? String(body.promoCode).trim().toUpperCase() : "";
+  const promoCodeRaw = body.promoCode && type !== "school" ? String(body.promoCode).trim().toUpperCase() : "";
   let promoCode: string | null = null;
   let promoDiscountEur = 0;
   let effectiveTotal = total;
-  if (promoCodeRaw) {
+  if (promoCodeRaw && type !== "school") {
     const pv = await validatePromoForBooking({
       code: promoCodeRaw,
       email: email.trim(),
@@ -194,7 +208,7 @@ export async function POST(req: Request) {
   let onlineDue = Math.min(deposit, effectiveTotal);
 
   // --- Dovanų kuponas (neprivalomas, nesikaupia su promo) ---
-  const voucherCodeRaw = body.voucherCode ? String(body.voucherCode) : "";
+  const voucherCodeRaw = body.voucherCode && type !== "school" ? String(body.voucherCode) : "";
   let voucherCode: string | null = null;
   let voucherDiscount = 0;
   if (voucherCodeRaw.trim() && !promoCode) {
@@ -226,7 +240,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const { blockStart, blockEnd } = bookingWindowHHMM(type, time, packageId, addons, dayHours(date).openMin);
+    const { blockStart, blockEnd } = bookingWindowHHMM(type, time, packageId, addons, typeOpenMin(date, type));
     const merchantReference = `BALA-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const supabase = getSupabaseAdmin();
 
@@ -237,7 +251,7 @@ export async function POST(req: Request) {
     const { data: inserted, error: insErr } = await supabase
       .rpc("create_booking_guarded", { p_booking: {
         type,
-        package_id: type === "party" ? packageId : null,
+        package_id: type === "party" || type === "school" ? packageId : null,
         date,
         time,
         block_start: blockStart,
@@ -279,6 +293,8 @@ export async function POST(req: Request) {
     // Gimtadienių paketai turi savo dizaino patvirtinimo puslapį.
     const confirmPath = type === "party"
       ? "/gimtadieniai/rezervacija/patvirtinta"
+      : type === "school"
+      ? "/mokykloms/kaledos/patvirtinta"
       : type === "game"
       ? "/komandiniai-vr-zaidimai/rezervacija/patvirtinta"
       : "/rezervacija/patvirtinta";
@@ -299,6 +315,8 @@ export async function POST(req: Request) {
     const base = siteUrl(req);
     const label = type === "party"
       ? `BALA VR gimtadienio šventės avansas — ${date} ${time}`
+      : type === "school"
+      ? `BALA VR klasės šventės avansas — ${date} ${time}`
       : type === "game"
       ? `BALA VR veiksmo žaidimų avansas — ${date} ${time}`
       : `BALA VR pabėgimo kambario avansas — ${date} ${time}`;

@@ -27,6 +27,8 @@ function getConfirmUrl(type: BookingRow["type"]): string {
       return "https://bala.lt/gimtadieniai/rezervacija/patvirtinta";
     case "game":
       return "https://bala.lt/komandiniai-vr-zaidimai/rezervacija/patvirtinta";
+    case "school":
+      return "https://bala.lt/mokykloms/kaledos/patvirtinta";
     default:
       return "https://bala.lt/rezervacija/patvirtinta";
   }

@@ -7,7 +7,7 @@ import { getPartyPackage, guestsKnown } from "@/lib/booking/packages";
 
 type Booking = {
   id: string;
-  type: "room" | "party" | "game";
+  type: "room" | "party" | "game" | "school";
   package_id: string | null;
   date: string;
   time: string;
@@ -40,6 +40,7 @@ function serviceLabel(b: Booking): string {
     return pkg ? `${pkg.name} šventė` : "Gimtadienio šventė";
   }
   if (b.type === "game") return "VR veiksmo žaidimai";
+  if (b.type === "school") return b.package_id === "school_25h" ? "Klasės šventė 2,5 val." : "Klasės šventė 2 val.";
   return "Pabėgimo kambarys";
 }
 type Blackout = { id: string; date: string; time: string | null; reason: string | null };
