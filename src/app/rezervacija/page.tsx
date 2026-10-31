@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Nav from "@/components/bala/Nav";
 import Footer from "@/components/bala/Footer";
 import BookingFlow from "@/components/booking/BookingFlow";
+import HalloweenPromo, { isHalloweenPromoActive } from "@/components/booking/HalloweenPromo";
+
+// Kas valandą perkuriama, kad Helovyno blokas dingtų pasibaigus akcijai.
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Rezervacija — BALA VR pabėgimo kambariai Klaipėdoje",
@@ -11,6 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
+  const showHalloween = isHalloweenPromoActive();
   return (
     <>
       <Nav />
@@ -20,6 +25,7 @@ export default async function Page() {
             Rezervacija
           </h1>
         </header>
+        {showHalloween && <HalloweenPromo />}
         <BookingFlow initialType="room" />
       </main>
       <Footer />
