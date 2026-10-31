@@ -3,6 +3,7 @@ import Nav from "@/components/bala/Nav";
 import Footer from "@/components/bala/Footer";
 import VoucherPurchase from "@/components/voucher/VoucherPurchase";
 import BreadcrumbJsonLd from "@/components/bala/BreadcrumbJsonLd";
+import { OFFER_RETURN_POLICY, OFFER_SHIPPING_DETAILS } from "@/lib/offer-schema";
 
 export const metadata: Metadata = {
   title: "Dovanų kuponas — VR pabėgimo kambariai Klaipėdoje",
@@ -48,6 +49,8 @@ const voucherProductSchema = {
       name: "BALA VR",
       url: "https://bala.lt",
     },
+    shippingDetails: OFFER_SHIPPING_DETAILS,
+    hasMerchantReturnPolicy: OFFER_RETURN_POLICY,
   },
 };
 

@@ -8,6 +8,7 @@ import GameCard from "@/components/bala/GameCard";
 import BreadcrumbJsonLd from "@/components/bala/BreadcrumbJsonLd";
 import { CtaBandSection } from "@/components/bala/Sections";
 import { GAMES, getGame } from "@/lib/bala-data";
+import { OFFER_RETURN_POLICY, OFFER_SHIPPING_DETAILS } from "@/lib/offer-schema";
 
 export function generateStaticParams() {
   return GAMES.map((g) => ({ slug: g.slug }));
@@ -87,6 +88,8 @@ export default async function GameDetailPage({
       availability: "https://schema.org/InStock",
       url: `https://bala.lt/pabegimo-kambariai/kambariai/${game.slug}`,
       seller: { "@type": "Organization", name: "BALA VR", url: "https://bala.lt" },
+      shippingDetails: OFFER_SHIPPING_DETAILS,
+      hasMerchantReturnPolicy: OFFER_RETURN_POLICY,
     },
   };
 
