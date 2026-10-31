@@ -162,6 +162,9 @@ export function KainosSection() {
                 {p.players}
               </p>
               <p className="col-start-2 row-start-1 row-span-3 self-center sm:self-auto font-display font-normal text-[44px] sm:mt-3 sm:text-[52px] md:text-[58px] leading-none">
+                {p.prefix && (
+                  <span className="font-body text-base font-semibold mr-1 text-smoke-2">{p.prefix}</span>
+                )}
                 {p.price}
                 <span className={`font-body text-base font-semibold ml-0.5 text-smoke-2`}>
                   {p.unit}
