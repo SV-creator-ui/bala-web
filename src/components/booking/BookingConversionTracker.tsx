@@ -14,9 +14,10 @@ type Props = {
   transactionId: string; // unikalus ID: booking.merchant_reference arba voucher.code
   value: number; // realia sumą EUR (avansas booking'ui, pilna kaina kuponui)
   /**
-   * Google Ads konversijos vertė, jei skiriasi nuo `value`. Rezervacijoms —
-   * pilna užsakymo suma (ne avansas), kad Google matytų tikras pajamas.
-   * Meta/OpenAI lieka `value` (avansas) — sutampa su server-side CAPI dedupe'ui.
+   * Google Ads ir Meta konversijos vertė, jei skiriasi nuo `value`. Rezervacijoms —
+   * pilna užsakymo suma (ne avansas), kad platformos matytų tikras pajamas.
+   * Meta vertė sutampa su server-side CAPI (settle.ts siunčia total_eur).
+   * OpenAI lieka `value` (avansas).
    */
   adsValue?: number;
   email?: string; // Enhanced Conversions (klientas Google Ads hash'ins pats)
@@ -55,7 +56,7 @@ export default function BookingConversionTracker({
         adsFiredRef.current = trackAdsConversion(sendTo, adsValue ?? value, transactionId, email);
       }
       if (!metaFiredRef.current) {
-        metaFiredRef.current = trackMetaPurchase(transactionId, value, contentName);
+        metaFiredRef.current = trackMetaPurchase(transactionId, adsValue ?? value, contentName);
       }
       if (!openAiFiredRef.current) {
         openAiFiredRef.current = trackOpenAiPurchase(transactionId, value, contentName);

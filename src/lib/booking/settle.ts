@@ -70,10 +70,11 @@ export async function markPaidByRef(ref: string): Promise<void> {
   if (promoCode) await settlePromoForBooking(promoCode, { id: row.id, merchant_reference: row.merchant_reference });
   await syncBookingCalendarByRef(ref);
   await notifyBookingPaidByRef(ref);
-  // Meta Conversions API — server-side Purchase (dedupe su browser Pixel per event_id=ref)
+  // Meta Conversions API — server-side Purchase (dedupe su browser Pixel per event_id=ref).
+  // Vertė = pilna užsakymo suma (ne avansas), kaip ir Google Ads.
   await sendCapiPurchase({
     eventId: ref,
-    value: Number(row.deposit_eur),
+    value: Number(row.total_eur),
     contentName: "booking",
     email: row.customer_email,
     phone: row.customer_phone,

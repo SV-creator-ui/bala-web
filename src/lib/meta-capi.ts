@@ -36,7 +36,7 @@ function normalizePhone(phone: string): string {
 
 export type CapiPurchaseInput = {
   eventId: string; // merchant_reference (dedupe su browser'io Pixel'iu)
-  value: number; // EUR (avansas booking'ui, pilna kaina kuponui)
+  value: number; // EUR (pilna užsakymo suma booking'ui, pilna kaina kuponui)
   contentName: "booking" | "gift_card";
   email?: string;
   phone?: string;
