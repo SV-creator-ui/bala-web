@@ -29,6 +29,29 @@ export const WEEKDAY_OFFER = {
   href: "/gimtadieniai/rezervacija",
 } as const;
 
+/**
+ * Lapkričio akcija: gimtadienio šventę užsakius lapkritį — kino vakaro popkornas dovanų.
+ * Galioja visiems gimtadienio paketams (vardų nerašome). Po `endsAt` blokas pasislepia
+ * pats (tikrinama naršyklėje), o `active: false` išjungia jį iš karto.
+ */
+export const POPCORN_OFFER = {
+  id: "popcorn-gift-2026-11",
+  active: true,
+  /** Pirmas momentas, kai pasiūlymas NEBEGALIOJA (Lietuvos laiku). */
+  endsAt: "2026-12-01T00:00:00+02:00",
+  eyebrow: "Lapkričio dovana",
+  title: "Popkornas dovanų!",
+  text: "Užsakykite gimtadienio šventę lapkritį – kino vakaro popkorną šventei padovanosime mes.",
+  finePrint: "Galioja visoms gimtadienio šventėms, užsakytoms iki lapkričio 30 d.",
+  /** Užrašas popkorno papildymo kortelėje, kol akcija galioja */
+  extraLabel: "Lapkritį – dovanų",
+} as const;
+
+/** Ar popkorno akcija galioja nurodytu momentu. */
+export function popcornOfferLive(now: number = Date.now()): boolean {
+  return POPCORN_OFFER.active && now < Date.parse(POPCORN_OFFER.endsAt);
+}
+
 /** Paketo kaina pirm.–ketv. (bazinė − nuolaida). */
 export function weekdayPackagePrice(pkgId: string): number | null {
   const p = PARTY_PACKAGES.find((x) => x.id === pkgId);
