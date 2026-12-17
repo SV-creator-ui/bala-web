@@ -34,10 +34,6 @@ export default function Page() {
             <p className="mt-4 max-w-[52ch] text-[15px] leading-relaxed text-smoke">
               2 valandos VR nuotykių, arkadinių žaidimų ir šventinių vaišių. Visa 220 m² erdvė – tik jūsų klasei.
             </p>
-            <div className="kaledos-gift mt-5">
-              <span className="kaledos-gift-ic" aria-hidden>🎁</span>
-              <span>Užsakius iki lapkričio 14 d. – <b>popkornas visai klasei dovanų!</b></span>
-            </div>
           </div>
           <Image
             src="/mokykloms/kaledos-klase.webp"
