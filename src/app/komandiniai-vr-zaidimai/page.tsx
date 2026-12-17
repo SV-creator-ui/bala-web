@@ -8,7 +8,7 @@ import BreadcrumbJsonLd from "@/components/bala/BreadcrumbJsonLd";
 export const metadata: Metadata = {
   title: { absolute: "VR veiksmo žaidimai Klaipėdoje | BALA VR" },
   description:
-    "VR veiksmo žaidimai be pabėgimo scenarijaus: 3 žaidimai (~45 min.) nuo €50 ir arkadiniai žaidimai nuo €8. BALA VR Klaipėdoje.",
+    "VR veiksmo žaidimai be pabėgimo scenarijaus: 3 žaidimai (~45 min.) nuo €60 ir arkadiniai žaidimai nuo €8. BALA VR Klaipėdoje.",
   alternates: { canonical: "/komandiniai-vr-zaidimai" },
 };
 
@@ -30,9 +30,9 @@ function Check() {
 
 // VR komandinių žaidimų kainos
 const VR_ROWS = [
-  { label: "2 žaidėjai", price: "€50" },
-  { label: "3 žaidėjai", price: "€60" },
-  { label: "Kiekvienas papildomas žaidėjas", price: "+€20" },
+  { label: "2 žaidėjai", price: "€60" },
+  { label: "3 žaidėjai", price: "€69" },
+  { label: "4–10 žaidėjų", price: "€20/asm." },
 ];
 
 export default function LaisvasZaidimasPage() {

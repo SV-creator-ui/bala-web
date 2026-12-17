@@ -14,7 +14,8 @@
 import { SignJWT, importPKCS8 } from "jose";
 import type { BookingRow } from "@/lib/supabase/server";
 import { getPartyPackage, PARTY_EXTRAS, guestsKnown } from "@/lib/booking/packages";
-import { ADDONS } from "@/lib/booking/config";
+import { ADDONS, toHHMM } from "@/lib/booking/config";
+import { activityEndMin } from "@/lib/booking/window";
 import { formatEur } from "@/lib/booking/pricing";
 
 const TIME_ZONE = "Europe/Vilnius";
@@ -79,8 +80,14 @@ function eventBody(b: BookingRow) {
   // Kalendoriaus įvykis atspindi realią seanso pradžią (`b.time`), o ne salės
   // paruošimo pradžią (`b.block_start`). Pabaigai naudojam salės atlaisvinimo
   // laiką (`b.block_end`), nes tai realus laikas, kai salė vėl laisva.
+  // IŠIMTIS — mokyklos šventė: įvykis baigiasi TIKRU šventės pabaigos laiku
+  // (be 60 min. laisvo laiko po jos); salės užimtumas rodomas aprašyme.
+  // Grafikui tai įtakos neturi — savi įvykiai availability skaičiavime ignoruojami.
   const start = b.time;
-  const end = b.block_end ?? b.time;
+  const end =
+    b.type === "school"
+      ? toHHMM(activityEndMin("school", b.time, b.package_id))
+      : b.block_end ?? b.time;
   const isParty = b.type === "party";
   const pkg = isParty ? getPartyPackage(b.package_id ?? "") : undefined;
 
@@ -103,7 +110,9 @@ function eventBody(b: BookingRow) {
   // Jei salės paruošimo laikas skiriasi nuo seanso pradžios — parodom tai
   // aprašyme, kad būtų aišku, kada personalas turi pradėti ruoštis.
   const setupNote =
-    b.block_start && b.block_start !== b.time
+    b.type === "school"
+      ? `Šventė: ${start}–${end}. Salė užimta: ${b.block_start ?? start}–${b.block_end ?? end} (60 min. prieš ir po šventės laisva)`
+      : b.block_start && b.block_start !== b.time
       ? `Salė užimta: ${b.block_start}–${b.block_end ?? b.time} (paruošimas ${b.block_start})`
       : null;
 
@@ -122,7 +131,13 @@ function eventBody(b: BookingRow) {
   const addonsLine = addonNames.length ? `Priedai: ${addonNames.join(", ")}` : null;
 
   const lines = [
-    isParty ? `Šventė: ${pkg ? pkg.name : "gimtadienis"}` : isGame ? "VR veiksmo žaidimai" : "VR pabėgimo kambarys",
+    isParty
+      ? `Šventė: ${pkg ? pkg.name : "gimtadienis"}`
+      : isGame
+      ? "VR veiksmo žaidimai"
+      : b.type === "school"
+      ? "Klasės šventė"
+      : "VR pabėgimo kambarys",
     celebrantLine,
     `Klientas: ${b.customer_name}`,
     `Tel.: ${b.customer_phone}`,

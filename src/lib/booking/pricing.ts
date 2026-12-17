@@ -7,18 +7,19 @@ import { ADDONS, BOOKING } from "./config";
 
 /** Kaina grupei už patį žaidimą pagal žaidėjų skaičių */
 export function roomsPrice(players: number): number {
-  if (players <= 2) return 50;
-  if (players === 3) return 63;
+  if (players <= 2) return 60; // po 30 €/asm.
+  if (players === 3) return 69; // po 23 €/asm.
   return 20 * players; // 4–10 asm. po 20 €/asm.
 }
 
 /**
  * Kaina grupei už komandinius VR žaidimus pagal žaidėjų skaičių.
- * 2 žaid. → 50 €, 3 žaid. → 60 €, kiekvienas papildomas (nuo 4) +20 €.
+ * 2 žaid. → 60 € (po 30 €), 3 žaid. → 69 € (po 23 €), nuo 4 žaid. po 20 €/asm.
  */
 export function gamesPrice(players: number): number {
-  if (players <= 2) return 50;
-  return 20 * players; // 3 → 60, 4 → 80 … 10 → 200
+  if (players <= 2) return 60;
+  if (players === 3) return 69;
+  return 20 * players; // 4 → 80 … 10 → 200
 }
 
 /** Pasirinktų priedų suma */

@@ -9,7 +9,7 @@
  * Kaina ir avansas rodomi iš @/lib/booking (tas pats šaltinis kaip serveryje).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BOOKING, ADDONS, depositFor, toHHMM, type BookingType } from "@/lib/booking/config";
+import { BOOKING, ADDONS, depositFor, toHHMM, maxOnlinePlayersFor, type BookingType } from "@/lib/booking/config";
 import { activityEndMin } from "@/lib/booking/window";
 import { roomsPrice, gamesPrice, grandTotal, formatEur } from "@/lib/booking/pricing";
 import { WEEKDAY_OFFER } from "@/lib/offers";
@@ -171,13 +171,13 @@ export default function BookingFlow({ initialType, initialPkgId }: {
     if (type === "party" && pkg) {
       setPlayers((p) => Math.min(Math.max(1, p), pkg.maxPlayers));
     } else if (type === "room" || type === "game") {
-      // Veiksmo žaidimams leidžiama iki maxPlayers (10) internetu — komanda
-      // gali žaisti visa. Kambariams — iki maxOnlinePlayers (6).
-      const cap = type === "game" ? BOOKING.maxPlayers : BOOKING.maxOnlinePlayers;
+      // Veiksmo žaidimams — iki 10 bet kurią dieną. Kambariams šiandienai iki 6,
+      // nuo rytojaus iki 10 (žr. maxOnlinePlayersFor). Pakeitus datą — apkarpom.
+      const cap = maxOnlinePlayersFor(type, date);
       setPlayers((p) => Math.min(Math.max(BOOKING.minPlayers, p), cap));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type, pkgId]);
+  }, [type, pkgId, date]);
 
   // Priedai, kurie eina į kainą / grafiką pagal tipą
   const activeAddons = type === "party" ? partyExtras : addons;
@@ -483,7 +483,9 @@ export default function BookingFlow({ initialType, initialPkgId }: {
           ? "Minimalus žaidėjų amžius – 7 metai. Jaunesni svečiai VR žaisti negalės."
           : type === "game"
           ? `2–${BOOKING.maxPlayers} žaidėjų.`
-          : `2–${BOOKING.maxOnlinePlayers} žaidėjų. Didesnei grupei (${BOOKING.maxOnlinePlayers + 1}–${BOOKING.maxPlayers}) susisiekite telefonu.`,
+          : maxOnlinePlayersFor("room", date) >= BOOKING.maxPlayers
+          ? `2–${BOOKING.maxPlayers} žaidėjų. Daugiau nei ${BOOKING.maxOnlinePlayers} – žaisite dviem komandomis vienu metu.`
+          : `Šiandienai internetu – 2–${BOOKING.maxOnlinePlayers} žaidėjai. ${BOOKING.maxOnlinePlayers + 1}–${BOOKING.maxPlayers} žaidėjų grupę internetu galima rezervuoti nuo rytojaus.`,
     },
     extras: {
       title: "Papildymai",
@@ -562,7 +564,7 @@ export default function BookingFlow({ initialType, initialPkgId }: {
           )}
           {phase === "players" && (
             <StepPlayers
-              type={type!} pkg={pkg}
+              type={type!} pkg={pkg} date={date}
               players={players} setPlayers={setPlayers}
               addons={addons} setAddons={setAddons} rooms={rooms}
               voucher={{
@@ -1031,21 +1033,24 @@ function StepDate({ today, viewMonth, setViewMonth, date, setDate, time, setTime
 }
 
 /* ---------------- Step 3: Players (+ extras) ---------------- */
-function StepPlayers({ type, pkg, players, setPlayers, addons, setAddons, rooms, voucher, voucherDiscount }: {
-  type: BookingType; pkg: ReturnType<typeof getPartyPackage>;
+function StepPlayers({ type, pkg, date, players, setPlayers, addons, setAddons, rooms, voucher, voucherDiscount }: {
+  type: BookingType; pkg: ReturnType<typeof getPartyPackage>; date: string | null;
   players: number; setPlayers: (n: number) => void;
   addons: string[]; setAddons: (a: string[]) => void; rooms: number;
   voucher: VoucherUI; voucherDiscount: number;
 }) {
   const min = type === "party" ? 1 : BOOKING.minPlayers;
-  // Veiksmo žaidimams — visa fizinė talpa (iki 10) internetu; kambariams — iki 6.
+  // Veiksmo žaidimams — visa fizinė talpa (iki 10); kambariams šiandienai iki 6,
+  // nuo rytojaus iki 10.
   const max = type === "party" && pkg
     ? pkg.maxPlayers
-    : type === "game"
-    ? BOOKING.maxPlayers
+    : type === "room" || type === "game"
+    ? maxOnlinePlayersFor(type, date)
     : BOOKING.maxOnlinePlayers;
-  // „Didesnei grupei — telefonu" įspėjimas tik kambariams; žaidimams nebereikia.
-  const bigGroup = type === "room" && players >= BOOKING.maxOnlinePlayers;
+  // Įspėjimas: kambarys šiandienai, pasiekta 6 žaidėjų riba — 7–10 tik nuo rytojaus.
+  const bigGroup = type === "room" && max < BOOKING.maxPlayers && players >= max;
+  // Informacija: 7+ žaidėjai žais dviem komandomis.
+  const twoTeams = type === "room" && players > BOOKING.maxOnlinePlayers;
   // Kupono laukelis paslėptas iki paspaudimo („nebūtina" daugumai — nesiūlyti aktyviai)
   const [voucherOpen, setVoucherOpen] = useState(!!voucher.applied);
 
@@ -1085,10 +1090,19 @@ function StepPlayers({ type, pkg, players, setPlayers, addons, setAddons, rooms,
               {BOOKING.maxOnlinePlayers + 1}–{BOOKING.maxPlayers} žaidėjų grupei
             </p>
             <p className="text-sm text-smoke mt-0.5">
-              Susisiekite dėl rezervacijos telefonu{" "}
+              Internetu galima rezervuoti nuo rytojaus – grįžkite ir pasirinkite kitą dieną.
+              Šiandienai skambinkite{" "}
               <a href={BUSINESS.phoneHref} className="font-bold text-volt whitespace-nowrap hover:underline">
                 {BUSINESS.phoneDisplay}
               </a>
+            </p>
+          </div>
+        )}
+
+        {twoTeams && (
+          <div className="rounded-xl border border-line bg-ink-card px-4 py-3.5">
+            <p className="text-sm text-smoke">
+              Daugiau nei {BOOKING.maxOnlinePlayers} žaidėjų – žaisite dviem komandomis vienu metu (pvz. 4 + 4).
             </p>
           </div>
         )}

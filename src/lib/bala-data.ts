@@ -285,12 +285,12 @@ export function getGame(slug: string) {
 }
 
 // Kainos turi sutapti su roomsPrice() (@/lib/booking/pricing).
-// phoneOnly — internetu rezervuojama tik iki BOOKING.maxOnlinePlayers (6), didesnės grupės skambina.
+// phoneOnly — rezervacija tik telefonu (mygtukas „Rezervuoti telefonu"). 7–10 žaidėjų — internetu nuo kitos dienos.
 export const PRICING = [
-  { players: "2 žaidėjai", prefix: "", price: "25", unit: "€/asm.", total: "50 € grupei", note: "", popular: false, phoneOnly: false },
-  { players: "3 žaidėjai", prefix: "", price: "21", unit: "€/asm.", total: "63 € grupei", note: "", popular: false, phoneOnly: false },
+  { players: "2 žaidėjai", prefix: "", price: "30", unit: "€/asm.", total: "60 € grupei", note: "", popular: false, phoneOnly: false },
+  { players: "3 žaidėjai", prefix: "", price: "23", unit: "€/asm.", total: "69 € grupei", note: "", popular: false, phoneOnly: false },
   { players: "4–6 žaidėjai", prefix: "", price: "20", unit: "€/asm.", total: "80–120 € grupei", note: "Viena komanda", popular: true, phoneOnly: false },
-  { players: "7–10 žaidėjų", prefix: "nuo", price: "23", unit: "€/asm.", total: "", note: "Dvi komandos vienu metu", popular: false, phoneOnly: true },
+  { players: "7–10 žaidėjų", prefix: "", price: "20", unit: "€/asm.", total: "140–200 € grupei", note: "Dvi komandos · internetu nuo kitos dienos", popular: false, phoneOnly: false },
 ];
 
 export const PRICING_INCLUDES = [

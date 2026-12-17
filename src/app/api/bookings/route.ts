@@ -11,7 +11,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { isSlotAvailable } from "@/lib/booking/availability";
 import { isBookingOverlap, isDiscountClaimConflict } from "@/lib/booking/conflict";
 import { grandTotal, gamesPrice } from "@/lib/booking/pricing";
-import { BOOKING, ADDONS, generateSlotsForDate, typeOpenMin, depositFor, type BookingType } from "@/lib/booking/config";
+import { BOOKING, ADDONS, generateSlotsForDate, typeOpenMin, depositFor, maxOnlinePlayersFor, type BookingType } from "@/lib/booking/config";
 import { getSchoolPackage, schoolTotal, SCHOOL_MIN_PLAYERS, SCHOOL_MAX_PLAYERS } from "@/lib/booking/school";
 import { bookingWindowHHMM } from "@/lib/booking/window";
 import {
@@ -170,9 +170,14 @@ export async function POST(req: Request) {
   } else {
     const validAddonIds = ADDONS.map((a) => a.id);
     addons = rawAddons.filter((id) => validAddonIds.includes(id));
-    // Internetu rezervuojama 2–maxOnlinePlayers; didesnės grupės tik telefonu.
-    if (!Number.isInteger(players) || players < BOOKING.minPlayers || players > BOOKING.maxOnlinePlayers) {
+    // Šiandienai internetu 2–maxOnlinePlayers (6); 7–10 žaidėjų — tik nuo kitos dienos.
+    if (!Number.isInteger(players) || players < BOOKING.minPlayers || players > BOOKING.maxPlayers) {
       errors.push("žaidėjai");
+    } else if (players > maxOnlinePlayersFor("room", date)) {
+      return NextResponse.json(
+        { error: `${BOOKING.maxOnlinePlayers + 1}–${BOOKING.maxPlayers} žaidėjų grupę internetu galima rezervuoti nuo rytojaus. Šiandienai skambinkite telefonu.` },
+        { status: 400 },
+      );
     }
     if (errors.length) {
       return NextResponse.json({ error: "Netinkami laukai: " + errors.join(", ") }, { status: 400 });

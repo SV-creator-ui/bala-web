@@ -26,9 +26,10 @@ export const BOOKING = {
   minPlayers: 2,
   /** Didžiausias žaidėjų skaičius įprastam apsilankymui (fizinė talpa) */
   maxPlayers: 10,
-  /** Didžiausias žaidėjų skaičius, kurį galima rezervuoti INTERNETU.
-   *  Didesnėms grupėms (nuo maxOnlinePlayers+1 iki maxPlayers) rezervacija
-   *  vyksta telefonu — žr. BookingFlow (StepPlayers) ir API validaciją. */
+  /** Didžiausias žaidėjų skaičius, kurį pabėgimo kambariui galima rezervuoti
+   *  internetu ŠIAI DIENAI. Didesnės grupės (maxOnlinePlayers+1 … maxPlayers,
+   *  dvi komandos) internetu rezervuojasi tik nuo kitos dienos — žr.
+   *  maxOnlinePlayersFor(). Šiandienai joms — telefonu. */
   maxOnlinePlayers: 6,
 
   /** Įprasto apsilankymo avansas eurais */
@@ -78,6 +79,17 @@ export function venueNow(now: Date = new Date()): { date: string; min: number } 
     date: `${get("year")}-${get("month")}-${get("day")}`,
     min: hh * 60 + Number(get("minute")),
   };
+}
+
+/**
+ * Kiek žaidėjų galima rezervuoti internetu pagal tipą ir datą (room / game).
+ *   game — visa fizinė talpa (maxPlayers) bet kurią dieną;
+ *   room — šiandienai iki maxOnlinePlayers (6), nuo rytojaus iki maxPlayers (10).
+ * `date` — "YYYY-MM-DD" įstaigos laiku; be datos grąžinama atsargi riba.
+ */
+export function maxOnlinePlayersFor(type: "room" | "game", date: string | null | undefined): number {
+  if (type === "game") return BOOKING.maxPlayers;
+  return date && date > venueNow().date ? BOOKING.maxPlayers : BOOKING.maxOnlinePlayers;
 }
 
 /** Rezervacijos tipas: pabėgimo kambarys / šventės paketas / komandiniai žaidimai /

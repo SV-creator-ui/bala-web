@@ -11,7 +11,15 @@
 export const GOOGLE_ADS_ID = "AW-17951168306";
 
 /** GA4 Measurement ID (formatas: G-XXXXXXXXXX). Tuščia = neįjungta. */
-export const GA4_ID = "";
+export const GA4_ID = "G-G588TN9J8Q";
+
+/**
+ * Google Tag Manager konteineris (kraunamas tik po slapukų sutikimo). Tuščia = išjungta.
+ * IŠJUNGTA tyčia: Ads konversijos ir GA4 jau siunčiami tiesiai per gtag —
+ * įjungus GTM su tokiomis pat žymomis įvykiai skaičiuotųsi dukart.
+ * Konteineris: GTM-KNPV3ZR3
+ */
+export const GTM_ID = "";
 
 /** Meta (Facebook) Pixel ID iš Meta Business Manager. Tuščia = išjungta. */
 export const META_PIXEL_ID = "1260643318410268";

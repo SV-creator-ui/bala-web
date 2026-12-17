@@ -5,6 +5,8 @@ const PRAMOGOS_LINKS = [
   { href: "/gimtadieniai", label: "Gimtadieniai" },
   { href: "/pabegimo-kambariai", label: "Pabėgimo kambariai" },
   { href: "/komandiniai-vr-zaidimai", label: "VR veiksmo žaidimai" },
+  { href: "/imonems", label: "Įmonėms" },
+  { href: "/pabegimo-kambariai/dovanu-kuponas", label: "Dovanų kuponas" },
 ];
 
 const PAGE_LINKS = [

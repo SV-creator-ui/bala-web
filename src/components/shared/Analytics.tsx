@@ -9,6 +9,7 @@ import {
   GA4_ID,
   GOOGLE_ADS_ID,
   GTAG_LOADER_ID,
+  GTM_ID,
   META_PIXEL_ID,
   OPENAI_PIXEL_ID,
   trackPhoneClick,
@@ -161,7 +162,7 @@ export default function Analytics() {
     setConsent(next);
   };
 
-  if (!GTAG_LOADER_ID && !META_PIXEL_ID && !OPENAI_PIXEL_ID) return null;
+  if (!GTAG_LOADER_ID && !GTM_ID && !META_PIXEL_ID && !OPENAI_PIXEL_ID) return null;
   const granted = consent === "granted";
   return (
     <>
@@ -175,6 +176,11 @@ export default function Analytics() {
             strategy="afterInteractive"
           />
         </>
+      )}
+      {granted && GTM_ID && (
+        <Script id="gtm-init" strategy="afterInteractive">
+          {`window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtm.js?id=${GTM_ID}';document.head.appendChild(s);`}
+        </Script>
       )}
       {granted && META_PIXEL_ID && (
         <Script id="meta-pixel-init" strategy="afterInteractive">

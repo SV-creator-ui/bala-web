@@ -206,7 +206,7 @@ export function KainosSection() {
             ))}
           </ul>
           <p className="text-[14px] text-smoke-2">
-            Rezervuojant sumokamas {BOOKING.depositEur} € avansas, likutis — vietoje. Internetu rezervuojama iki {BOOKING.maxOnlinePlayers} žaidėjų.
+            Rezervuojant sumokamas {BOOKING.depositEur} € avansas, likutis — vietoje. {BOOKING.maxOnlinePlayers + 1}–{BOOKING.maxPlayers} žaidėjų grupę internetu galima rezervuoti nuo kitos dienos.
           </p>
         </RevealOnScroll>
         <RevealOnScroll className="mt-10 md:mt-12">
