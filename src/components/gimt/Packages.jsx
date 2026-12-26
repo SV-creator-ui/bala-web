@@ -1,7 +1,6 @@
 import { Tick } from "./Icons";
 import { PARTY_PACKAGES } from "@/lib/booking/packages";
 import { WEEKDAY_OFFER, weekdayPackagePrice } from "@/lib/offers";
-import PopcornOffer, { PopcornExtraPrice } from "./PopcornOffer";
 
 // Rezervacija tvarkoma gimtadienių dizaino puslapyje; paketas parenkamas per
 // URL parametrą (grafikas bendras su pabėgimo kambariais).
@@ -218,13 +217,8 @@ export default function Packages() {
   return (
     <section className="packages section" id="paketai">
       <div className="container">
-        <div className="packages-head">
-          <div className="packages-head-text">
-            <div className="label">Gimtadienio kainos</div>
-            <h2 className="section-heading">Pasirinkite savo šventę</h2>
-          </div>
-          <PopcornOffer />
-        </div>
+        <div className="label">Gimtadienio kainos</div>
+        <h2 className="section-heading">Pasirinkite savo šventę</h2>
         <div className="packages-grid">
           {packages.map((pkg) => (
             <div
@@ -337,7 +331,7 @@ export default function Packages() {
               <div className="extra-desc">
                 Šviežias, gardžiai kvepiantis popkornas — kvapas, kuris iškart sukuria šventinę nuotaiką.
               </div>
-              <PopcornExtraPrice price="+€10" />
+              <div className="extra-price">+€10</div>
             </div>
 
           </div>
